@@ -1,0 +1,21 @@
+<%+header%>
+<head>
+    <meta charset="UTF-8">
+    <title>AK68-788 Sender</title>
+    <style>
+        body {background-color:#94e6ff;color:#000000;margin:0;padding:0;height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
+        h2 {background-color:rgb(255,98,0);color:#fff}
+        input,button {font-family:'Press Start 2P',cursive;background-color:#000;border:none;color:#fff;padding:10px;margin:10px 0;border-radius:5px;cursor:pointer;width:100%}
+        #commandInput {width:calc(90% - 24px);margin:20px 5%;background-color:#000;border:none;color:#fff;padding:10px;margin:10px 0;border-radius:5px;cursor:pointer;width:100%}
+        #responseDisplay {background-color:#000;color:#fff;padding:20px;font-size:16px;border:4px dashed #8bac0f;white-space:pre-wrap;overflow:auto;height:450px;width:100%;margin:20px 0}
+    </style>
+    <link href="https://fonts.googleapis.com/css?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <script type="text/javascript">var execUrl = '<%=luci.dispatcher.build_url("admin","modem-AK68","exec_788")%>';function sendCommand(){var v=document.getElementById('commandInput').value;XHR.post(execUrl,{cmd:v},function(x){document.getElementById('responseDisplay').textContent=x.responseText||'No response'})}</script>
+</head>
+<body>
+    <h2><a id="content" name="content" style="text-decoration:none;color:inherit;">AK68-788-Command-Sender</a></h2>
+    <input type="text" id="commandInput" placeholder="Input command">
+    <button onclick="sendCommand()">Send command</button>
+    <pre id="responseDisplay"></pre>
+</body>
+<%+footer%>

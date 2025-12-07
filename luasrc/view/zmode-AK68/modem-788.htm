@@ -1,0 +1,49 @@
+<%+header%>
+<div class="cbi-map" id="cbi-modem">
+    <h2 style="background-color: rgb(255, 98, 0); color: rgb(255, 255, 255);"><a id="content" name="content" style="text-decoration: none; color: inherit;">AK68-788 模块设置（手动）</a></h2>
+    <fieldset class="cbi-section" id="cbi-mod">
+        <legend><%:网络制式与模式%></legend>
+        <div>
+            <label>RF_Mode</label>
+            <select id="rf_mode">
+                <option value="0">Auto</option>
+                <option value="1">4G</option>
+                <option value="2">5G</option>
+            </select>
+        </div>
+        <div>
+            <label>NR_Mode</label>
+            <select id="nr_mode">
+                <option value="0">Auto</option>
+                <option value="1">SA</option>
+                <option value="2">NSA</option>
+            </select>
+        </div>
+        <div>
+            <label>EARFCN</label>
+            <input type="text" id="earfcn" placeholder="0">
+        </div>
+        <div>
+            <label>CellID</label>
+            <input type="text" id="cellid" placeholder="0">
+        </div>
+        <button id="applyBtn">应用</button>
+        <pre id="resp"></pre>
+    </fieldset>
+</div>
+<script type="text/javascript">
+var execUrl = '<%=luci.dispatcher.build_url("admin","modem-AK68","exec_788")%>';
+function send(cmd){XHR.post(execUrl,{cmd:cmd},function(x){document.getElementById('resp').textContent=x.responseText||''})}
+document.getElementById('applyBtn').addEventListener('click',function(){
+    var rf=document.getElementById('rf_mode').value;
+    if(rf==='0') send('AT^SYSCFGEX="080302",2000000680380,1,2,1E200000095,,');
+    if(rf==='1') send('AT^SYSCFGEX="03",2000000680380,1,2,1E200000095,,');
+    if(rf==='2') send('AT^SYSCFGEX="08",2000000680380,1,2,1E200000095,,');
+    send('AT+CFUN=0');
+    send('AT+CFUN=1');
+    var ear=document.getElementById('earfcn').value||'0';
+    var cel=document.getElementById('cellid').value||'0';
+    if(ear!=='0' || cel!=='0'){send('AT^LOCKCELL='+ear+','+cel)}
+});
+</script>
+<%+footer%>
