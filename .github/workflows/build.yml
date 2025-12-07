@@ -25,6 +25,8 @@ jobs:
           CONFIG_PACKAGE_luci-app-modemAK68=y
           EOF
           make defconfig
+          make -j"$(nproc)" tools/install
+          make -j"$(nproc)" toolchain/install
           make package/luci-app-modemAK68/compile -j"$(nproc)" V=s
       - name: Collect artifacts
         run: |
