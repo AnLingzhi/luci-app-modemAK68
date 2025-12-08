@@ -75,7 +75,7 @@ function action_get_csq_788()
     rv["iccid"] = iccid:match("[-0-9]+") or ""
     local cnum = wsrun("AT+CNUM")
     local ph = cnum:match(",%s*\"([^\"]+)\"")
-    rv["phone"] = ph or ""
+    rv["phone"] = ph or "-"
     local mon = wsrun("AT^MONSC")
     local mline = mon:match("MONSC[^\n]*") or ""
     local mparts = split(mline, ",")
@@ -84,9 +84,10 @@ function action_get_csq_788()
     rv["mode"] = mode
     local rscp_idx = mode == "NR-5G" and 9 or 8
     local rssi_idx = 10
+    local rsrq_idx = 10
     rv["rscp"] = tostring(tonumber(mparts[rscp_idx] or "0") or 0)
     rv["rssi"] = tostring(tonumber(mparts[rssi_idx] or "0") or 0)
-    rv["rsrq"] = ""
+    rv["rsrq"] = tostring(tonumber(mparts[rsrq_idx] or "0") or 0)
     rv["sinr"] = trim(mparts[11] or "")
     rv["mcc"] = trim(mparts[2] or "")
     rv["lac"] = trim((mode == "NR-5G") and (mparts[8] or "") or (mparts[7] or ""))
@@ -104,7 +105,7 @@ function action_get_csq_788()
     local pci = (mode == "NR-5G") and (mparts[7] or "") or (mparts[6] or "")
     local pciv = tonumber(pci, 16) or 0
     rv["pci"] = tostring(pciv)
-    local ambr = wsrun("AT^DSAMBR=8")
+    local ambr = wsrun("AT^DSAMBR=1")
     local aline = ambr:match("DSAMBR[^\n]*") or ""
     local aparts = split(aline, ",")
     local apn = (aparts[4] or ""):gsub('\"', "")
@@ -113,8 +114,32 @@ function action_get_csq_788()
     local up = tonumber(aparts[3] or "0") or 0
     rv["down"] = tostring(math.floor(down/1000))
     rv["up"] = tostring(math.floor(up/1000))
-    rv["per"] = ""
-    rv["simsel"] = "-"
+    local per
+    local sinr_v = tonumber(mparts[11] or "")
+    if sinr_v then
+        if sinr_v < -5 then sinr_v = -5 end
+        if sinr_v > 20 then sinr_v = 20 end
+        per = math.floor((sinr_v + 5) * 100 / 25)
+    else
+        local rscp_v = tonumber(mparts[rscp_idx] or "")
+        if rscp_v then
+            if rscp_v < -120 then rscp_v = -120 end
+            if rscp_v > -80 then rscp_v = -80 end
+            per = math.floor((rscp_v + 120) * 100 / 40)
+        else
+            local rssi_v = tonumber(mparts[rssi_idx] or "")
+            if rssi_v then
+                if rssi_v < -100 then rssi_v = -100 end
+                if rssi_v > -50 then rssi_v = -50 end
+                per = math.floor((rssi_v + 100) * 100 / 50)
+            end
+        end
+    end
+    rv["per"] = per and tostring(per) or "-"
+    --  获取当前选中的SIM卡 AT^HVSST?
+    local simsel = wsrun("AT^HVSST?")
+    --  ^HVSST: 1,1,0,1 OK 取第3位为SIM卡槽号
+    rv["simsel"] = simsel:match("%^HVSST:%s*%d+,%d+,(%d+)") or "-"
     luci.http.prepare_content("application/json")
     luci.http.write_json(rv)
 end
