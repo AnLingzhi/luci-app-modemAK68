@@ -105,7 +105,7 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p artifacts
-          find openwrt/bin/packages -name '*luci-app-modemAK68_*.apk' -exec cp {} artifacts/ \;
+          find openwrt/bin/packages -name 'luci-app-modemAK68*.apk' -exec cp {} artifacts/ \;
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
