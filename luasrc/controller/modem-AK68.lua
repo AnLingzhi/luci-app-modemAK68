@@ -1,5 +1,21 @@
 module("luci.controller.modem-AK68", package.seeall)
 
+local json = require "luci.jsonc"
+
+local function wsrun(cmd)
+    local p = io.popen("python3 /usr/bin/wsproxy.py --host 192.168.66.1 --port 8765 --cmd '" .. cmd .. "'", "r")
+    local out = p:read("*a") or ""
+    p:close()
+    
+    -- Try to parse JSON output from wsproxy
+    local parsed = json.parse(out)
+    if parsed and parsed.data then
+        return parsed.data
+    end
+    
+    return out
+end
+
 function index()
     entry({"admin", "modem-AK68"}, firstchild(), _("ATSD蜂窝"), 25).dependent = false
     entry({"admin", "modem-AK68", "nets-788"}, template("zmode-AK68/net_status_MT5700-788"), _("信号状态"), 97)
@@ -11,18 +27,9 @@ end
 
 function action_exec_788()
     local cmd = luci.http.formvalue("cmd") or "ATI"
-    local p = io.popen("python3 /usr/bin/wsproxy.py --host 192.168.66.1 --port 8765 --cmd '" .. cmd .. "'", "r")
-    local out = p:read("*a")
-    p:close()
+    local out = wsrun(cmd)
     luci.http.prepare_content("text/plain")
     luci.http.write(out or "")
-end
-
-local function wsrun(cmd)
-    local p = io.popen("python3 /usr/bin/wsproxy.py --host 192.168.66.1 --port 8765 --cmd '" .. cmd .. "'", "r")
-    local out = p:read("*a") or ""
-    p:close()
-    return out
 end
 
 local function trim(s)
