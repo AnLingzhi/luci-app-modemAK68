@@ -1,11 +1,11 @@
-name: build-ipk
+name: build-package
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
 jobs:
-  build:
+  build-ipk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,8 +38,45 @@ jobs:
         with:
           name: ipk-arm64
           path: openwrt/artifacts
+
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare OpenWrt SNAPSHOT
+        run: |
+          git clone --depth=1 https://github.com/openwrt/openwrt.git -b master openwrt
+          cd openwrt
+          ./scripts/feeds update -a
+          ./scripts/feeds install luci
+          ln -s "$GITHUB_WORKSPACE" package/luci-app-modemAK68
+          cat > .config <<'EOF'
+          CONFIG_TARGET_armsr=y
+          CONFIG_TARGET_armsr_armv8=y
+          CONFIG_TARGET_armsr_armv8_DEVICE_generic=y
+          CONFIG_USE_APK=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_luci-base=y
+          CONFIG_PACKAGE_luci-compat=y
+          CONFIG_PACKAGE_luci-app-modemAK68=y
+          EOF
+          make defconfig
+          make -j"$(nproc)" tools/install
+          make -j"$(nproc)" toolchain/install
+          make package/luci-app-modemAK68/compile -j"$(nproc)" V=s
+      - name: Collect artifacts
+        run: |
+          cd openwrt
+          mkdir -p artifacts
+          find bin/packages -name '*luci-app-modemAK68_*.apk' -exec cp {} artifacts/ \;
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-aarch64
+          path: openwrt/artifacts
+
   release:
-    needs: build
+    needs: [build-ipk, build-apk]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/')
     steps:
@@ -47,6 +84,12 @@ jobs:
         with:
           name: ipk-arm64
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-aarch64
+          path: dist
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.ipk
+          files: |
+            dist/*.ipk
+            dist/*.apk
