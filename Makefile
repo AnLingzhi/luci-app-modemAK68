@@ -8,6 +8,7 @@ PKG_RELEASE:=1
 
 LUCI_TITLE:=LuCI for modemAK68
 LUCI_PKGARCH:=all
+LUCI_DEPENDS:=+python3 +python3-websockets +python3-asyncio
 
 include $(TOPDIR)/feeds/luci/luci.mk
 
